@@ -7,7 +7,11 @@ The library is framework-independent and requires no database or external depend
 ## Preview
 
 <p align="center">
-  <img src="docs/images/captcha-preview.png" alt="Slider Puzzle CAPTCHA Preview" width="420">
+  <img
+    src="docs/images/captcha-preview.png"
+    alt="PHP Slider Puzzle CAPTCHA"
+    width="700"
+  >
 </p>
 
 ## Features
