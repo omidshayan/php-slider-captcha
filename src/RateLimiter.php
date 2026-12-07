@@ -35,7 +35,7 @@ class RateLimiter
      *
      * @return bool
      */
-    public function isCaptchaRequired($action, $limit, $window, $identity = null)
+    public function isCaptchaRequired($action, $limit, $window, $identity = null, $record = true)
     {
         $action = trim($action);
 
@@ -83,7 +83,9 @@ class RateLimiter
 
             $captchaRequired = count($validRequests) >= $limit;
 
-            $validRequests[] = $now;
+            if ($record) {
+                $validRequests[] = $now;
+            }
 
             rewind($handle);
             ftruncate($handle, 0);
@@ -98,7 +100,6 @@ class RateLimiter
             flock($handle, LOCK_UN);
 
             return $captchaRequired;
-
         } finally {
             fclose($handle);
         }

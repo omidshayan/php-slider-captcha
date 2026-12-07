@@ -1,5 +1,6 @@
-
 <?php
+
+require_once __DIR__ . '/src/RateLimiter.php';
 
 if (!defined('PUZZLE_CAPTCHA_LOADED')) {
     define('PUZZLE_CAPTCHA_LOADED', true);
@@ -71,7 +72,7 @@ function captcha_assets()
  *
  * Call this function inside your form.
  */
-function captcha_field()
+function captcha_field($autoOpen = false)
 {
     static $counter = 0;
 
@@ -88,11 +89,11 @@ function captcha_field()
 
     $modalId = 'apc-modal-' . $counter;
 
-    ?>
+?>
 
-    <div class="apc-field">
+    <div class="apc-field" data-auto-open="<?php echo $autoOpen ? 'true' : 'false'; ?>">
 
-        <button type="button" class="apc-open">
+        <button type="button" class="apc-open" <?php echo $autoOpen ? 'hidden' : ''; ?>>
             تأیید کنید که ربات نیستید
         </button>
 
@@ -104,8 +105,7 @@ function captcha_field()
         <div
             class="apc-modal"
             id="<?php echo htmlspecialchars($modalId, ENT_QUOTES, 'UTF-8'); ?>"
-            aria-hidden="true"
-        >
+            aria-hidden="true">
 
             <div class="apc-backdrop"></div>
 
@@ -113,8 +113,7 @@ function captcha_field()
                 class="apc-dialog"
                 role="dialog"
                 aria-modal="true"
-                aria-label="تأیید کپچا"
-            >
+                aria-label="تأیید کپچا">
 
                 <div class="apc-header">
                     <span>تأیید امنیتی</span>
@@ -122,8 +121,7 @@ function captcha_field()
                     <button
                         type="button"
                         class="apc-close"
-                        aria-label="بستن"
-                    >
+                        aria-label="بستن">
                         &times;
                     </button>
                 </div>
@@ -131,8 +129,7 @@ function captcha_field()
                 <div
                     class="puzzle-captcha"
                     data-create-url="<?php echo htmlspecialchars($createUrl, ENT_QUOTES, 'UTF-8'); ?>"
-                    data-verify-url="<?php echo htmlspecialchars($verifyUrl, ENT_QUOTES, 'UTF-8'); ?>"
-                >
+                    data-verify-url="<?php echo htmlspecialchars($verifyUrl, ENT_QUOTES, 'UTF-8'); ?>">
 
                     <div class="apc-board"></div>
 
@@ -151,8 +148,7 @@ function captcha_field()
                                 max="1000"
                                 value="0"
                                 disabled
-                                aria-label="حرکت دادن قطعه کپچا"
-                            >
+                                aria-label="حرکت دادن قطعه کپچا">
 
                             <div class="apc-slider-arrow">
                                 <svg
@@ -163,8 +159,7 @@ function captcha_field()
                                     stroke="currentColor"
                                     stroke-width="2"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <path d="M5 12h14"></path>
                                     <path d="m12 5 7 7-7 7"></path>
                                 </svg>
@@ -181,8 +176,7 @@ function captcha_field()
                         <button
                             type="button"
                             class="apc-refresh"
-                            aria-label="تصویر جدید"
-                        >
+                            aria-label="تصویر جدید">
                             ↻
                         </button>
 
@@ -198,12 +192,11 @@ function captcha_field()
             type="hidden"
             name="captcha_token"
             class="apc-token"
-            value=""
-        >
+            value="">
 
     </div>
 
-    <?php
+<?php
 }
 
 /**
@@ -220,4 +213,23 @@ function captcha_verify($token)
     $captcha = new PuzzleCaptcha(captcha_config());
 
     return $captcha->consumeToken($token);
+}
+
+function captcha_rate_limit($action, $limit, $window, $identity = null, $record = true)
+{
+    $config = captcha_config();
+
+    if (empty($config['rate_limit_enabled'])) {
+        return false;
+    }
+
+    $limiter = new RateLimiter($config);
+
+    return $limiter->isCaptchaRequired(
+        $action,
+        (int) $limit,
+        (int) $window,
+        $identity,
+        $record
+    );
 }

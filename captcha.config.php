@@ -28,5 +28,9 @@ return [
     'verify_rate_limit' => 20,
     'verify_rate_window' => 60,
 
+    // Rate limiter
+    'storage_path' => __DIR__ . '/storage/rate-limits/',
+    'rate_limit_enabled' => true,
+
     'base_url' => '/captcha',
 ];
