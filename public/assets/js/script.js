@@ -29,6 +29,8 @@
       return;
     }
 
+    var captchaRequired = field.getAttribute("data-auto-open") === "true";
+
     var tokenInput = field.querySelector(".apc-token");
     var openButton = field.querySelector(".apc-open");
     var verifiedLabel = field.querySelector(".apc-verified");
@@ -313,8 +315,10 @@
 
             slider.disabled = true;
 
-            openButton.hidden = true;
-            verifiedLabel.hidden = false;
+            if (captchaRequired) {
+              openButton.hidden = true;
+              verifiedLabel.hidden = true;
+            }
 
             closeModal();
 
@@ -407,23 +411,13 @@
       initializedForms.add(form);
 
       form.addEventListener("submit", function (event) {
-        var fields = form.querySelectorAll(".apc-field");
-
-        for (var i = 0; i < fields.length; i++) {
-          var token = fields[i].querySelector(".apc-token");
-          var button = fields[i].querySelector(".apc-open");
-          var fieldModal = fields[i].querySelector(".apc-modal");
-
-          if (!token || !token.value) {
-            event.preventDefault();
-
-            if (button) {
-              button.click();
-            }
-
-            return;
-          }
+        if (!captchaRequired || tokenInput.value) {
+          return;
         }
+
+        event.preventDefault();
+
+        openModal();
       });
     }
 
@@ -433,9 +427,7 @@
       }
     });
 
-    const captchaField = captcha.closest(".apc-field");
-
-    if (captchaField && captchaField.dataset.autoOpen === "true") {
+    if (captchaRequired) {
       openModal();
     }
   }
