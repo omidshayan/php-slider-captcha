@@ -16,40 +16,98 @@ class PuzzleCaptcha
 
         $this->config = $config;
         $this->generator = new ImageGenerator($config);
+
+        if (!isset($_SESSION['puzzle_captcha']) || !is_array($_SESSION['puzzle_captcha'])) {
+            $_SESSION['puzzle_captcha'] = [];
+        }
+
+        if (!isset($_SESSION['puzzle_captcha_tokens']) || !is_array($_SESSION['puzzle_captcha_tokens'])) {
+            $_SESSION['puzzle_captcha_tokens'] = [];
+        }
+
+        if (!isset($_SESSION['puzzle_captcha_last_create'])) {
+            $_SESSION['puzzle_captcha_last_create'] = 0;
+        }
+
+        $this->cleanupExpiredData();
     }
 
-    /** Create a new CAPTCHA challenge. */
+    /**
+     * Create a new CAPTCHA challenge.
+     */
     public function create()
     {
+        $this->cleanupExpiredData();
+
+        $maxChallenges = isset($this->config['max_active_challenges'])
+            ? (int) $this->config['max_active_challenges']
+            : 5;
+
+        if ($maxChallenges < 1) {
+            $maxChallenges = 5;
+        }
+
+        // Remove oldest challenges if the session limit is reached.
+        while (count($_SESSION['puzzle_captcha']) >= $maxChallenges) {
+            $oldestId = null;
+            $oldestTime = PHP_INT_MAX;
+
+            foreach ($_SESSION['puzzle_captcha'] as $id => $challenge) {
+                $createdAt = isset($challenge['created_at'])
+                    ? (int) $challenge['created_at']
+                    : 0;
+
+                if ($createdAt < $oldestTime) {
+                    $oldestTime = $createdAt;
+                    $oldestId = $id;
+                }
+            }
+
+            if ($oldestId === null) {
+                break;
+            }
+
+            unset($_SESSION['puzzle_captcha'][$oldestId]);
+        }
+
         $captchaId = bin2hex(random_bytes(16));
 
         $result = $this->generator->generate();
 
-        $background = $this->imageToBase64($result['background']);
-        $piece = $this->imageToBase64($result['piece']);
+        try {
+            $background = $this->imageToBase64($result['background']);
+            $piece = $this->imageToBase64($result['piece']);
 
-        $_SESSION['puzzle_captcha'][$captchaId] = [
-            'target_x' => $result['target_x'],
-            'target_y' => $result['target_y'],
-            'created_at' => time(),
-            'attempts' => 0,
-            'verified' => false
-        ];
+            $_SESSION['puzzle_captcha'][$captchaId] = [
+                'target_x' => (int) $result['target_x'],
+                'target_y' => (int) $result['target_y'],
+                'created_at' => time(),
+                'attempts' => 0,
+                'verified' => false
+            ];
 
-        imagedestroy($result['background']);
-        imagedestroy($result['piece']);
+            return [
+                'challenge_id' => $captchaId,
+                'background' => $background,
+                'piece' => $piece,
+                'piece_width' => $result['piece_width'],
+                'piece_height' => $result['piece_height'],
+                'piece_top' => $result['target_y']
+            ];
+        } finally {
+            if (isset($result['background'])) {
+                imagedestroy($result['background']);
+            }
 
-        return [
-            'challenge_id' => $captchaId,
-            'background' => $background,
-            'piece' => $piece,
-            'piece_width' => $result['piece_width'],
-            'piece_height' => $result['piece_height'],
-            'piece_top' => $result['target_y']
-        ];
+            if (isset($result['piece'])) {
+                imagedestroy($result['piece']);
+            }
+        }
     }
 
-    /* Convert GD image to Base64. */
+    /**
+     * Convert GD image to Base64.
+     */
     private function imageToBase64($image)
     {
         ob_start();
@@ -58,44 +116,91 @@ class PuzzleCaptcha
 
         $imageData = ob_get_clean();
 
+        if ($imageData === false) {
+            throw new RuntimeException('CAPTCHA image conversion failed.');
+        }
+
         return 'data:image/png;base64,' . base64_encode($imageData);
     }
 
-    /* Validate puzzle position. */
+    /**
+     * Validate puzzle position.
+     */
     public function verify($captchaId, $userX)
     {
+        $this->cleanupExpiredData();
+
         if (
+            !is_string($captchaId) ||
+            !preg_match('/^[a-f0-9]{32}$/', $captchaId) ||
             !isset($_SESSION['puzzle_captcha'][$captchaId]) ||
-            !is_numeric($userX)
+            !is_numeric($userX) ||
+            !is_finite((float) $userX)
         ) {
             return false;
         }
 
         $challenge = &$_SESSION['puzzle_captcha'][$captchaId];
 
-        if (time() - $challenge['created_at'] > $this->config['challenge_ttl']) {
+        $challengeTtl = isset($this->config['challenge_ttl'])
+            ? (int) $this->config['challenge_ttl']
+            : 120;
+
+        $maxAttempts = isset($this->config['max_attempts'])
+            ? (int) $this->config['max_attempts']
+            : 3;
+
+        $tolerance = isset($this->config['tolerance'])
+            ? (int) $this->config['tolerance']
+            : 5;
+
+        $now = time();
+
+        if (
+            !isset($challenge['created_at']) ||
+            $challenge['created_at'] > $now ||
+            ($now - $challenge['created_at']) >= $challengeTtl
+        ) {
             unset($_SESSION['puzzle_captcha'][$captchaId]);
             return false;
         }
 
-        if ($challenge['verified'] || $challenge['attempts'] >= $this->config['max_attempts']) {
+        if (
+            !isset($challenge['attempts']) ||
+            $challenge['attempts'] >= $maxAttempts ||
+            !empty($challenge['verified'])
+        ) {
+            unset($_SESSION['puzzle_captcha'][$captchaId]);
+            return false;
+        }
+
+        $userX = (float) $userX;
+
+        if ($userX < 0 || $userX > (int) $this->config['width']) {
             return false;
         }
 
         $challenge['attempts']++;
 
         $difference = abs(
-            (int) round($userX) - $challenge['target_x']
+            (int) round($userX) - (int) $challenge['target_x']
         );
 
-        if ($difference <= $this->config['tolerance']) {
+        if ($difference <= $tolerance) {
             $challenge['verified'] = true;
 
-            $token = bin2hex(random_bytes($this->config['token_length']));
+            $tokenLength = isset($this->config['token_length'])
+                ? (int) $this->config['token_length']
+                : 32;
+
+            if ($tokenLength < 16) {
+                $tokenLength = 32;
+            }
+
+            $token = bin2hex(random_bytes($tokenLength));
 
             $_SESSION['puzzle_captcha_tokens'][$token] = [
-                'created_at' => time(),
-                'used' => false
+                'created_at' => $now
             ];
 
             unset($_SESSION['puzzle_captcha'][$captchaId]);
@@ -106,33 +211,88 @@ class PuzzleCaptcha
             ];
         }
 
+        $remainingAttempts = $maxAttempts - $challenge['attempts'];
+
+        if ($remainingAttempts <= 0) {
+            unset($_SESSION['puzzle_captcha'][$captchaId]);
+        }
+
         return [
             'success' => false,
-            'remaining_attempts' => $this->config['max_attempts'] - $challenge['attempts']
+            'remaining_attempts' => max(0, $remainingAttempts)
         ];
     }
 
     /**
      * Consume a verification token.
+     * Each token can only be used once.
      */
     public function consumeToken($token)
     {
-        if (!isset($_SESSION['puzzle_captcha_tokens'][$token])) {
+        $this->cleanupExpiredData();
+
+        if (
+            !is_string($token) ||
+            $token === '' ||
+            !isset($_SESSION['puzzle_captcha_tokens'][$token])
+        ) {
             return false;
         }
 
         $tokenData = $_SESSION['puzzle_captcha_tokens'][$token];
 
+        $tokenTtl = isset($this->config['token_ttl'])
+            ? (int) $this->config['token_ttl']
+            : 120;
+
         if (
-            $tokenData['used'] ||
-            time() - $tokenData['created_at'] > $this->config['token_ttl']
+            !isset($tokenData['created_at']) ||
+            $tokenData['created_at'] > time() ||
+            (time() - $tokenData['created_at']) >= $tokenTtl
         ) {
             unset($_SESSION['puzzle_captcha_tokens'][$token]);
             return false;
         }
 
+        // Delete immediately to prevent token reuse.
         unset($_SESSION['puzzle_captcha_tokens'][$token]);
 
         return true;
+    }
+
+    /**
+     * Remove expired challenges and tokens from the session.
+     */
+    private function cleanupExpiredData()
+    {
+        $now = time();
+
+        $challengeTtl = isset($this->config['challenge_ttl'])
+            ? (int) $this->config['challenge_ttl']
+            : 120;
+
+        $tokenTtl = isset($this->config['token_ttl'])
+            ? (int) $this->config['token_ttl']
+            : 120;
+
+        foreach ($_SESSION['puzzle_captcha'] as $id => $challenge) {
+            if (
+                !isset($challenge['created_at']) ||
+                $challenge['created_at'] > $now ||
+                ($now - $challenge['created_at']) >= $challengeTtl
+            ) {
+                unset($_SESSION['puzzle_captcha'][$id]);
+            }
+        }
+
+        foreach ($_SESSION['puzzle_captcha_tokens'] as $token => $tokenData) {
+            if (
+                !isset($tokenData['created_at']) ||
+                $tokenData['created_at'] > $now ||
+                ($now - $tokenData['created_at']) >= $tokenTtl
+            ) {
+                unset($_SESSION['puzzle_captcha_tokens'][$token]);
+            }
+        }
     }
 }
