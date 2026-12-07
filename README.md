@@ -1,373 +1,174 @@
 # PHP Slider Puzzle CAPTCHA
 
-یک کتابخانه مستقل و قابل استفاده مجدد برای PHP که با استفاده از روش **Slider Puzzle CAPTCHA**، کاربران واقعی را از ربات‌ها تشخیص می‌دهد.
+A lightweight, reusable slider puzzle CAPTCHA library for PHP. It helps protect web forms against automated submissions by asking users to move a puzzle piece to the correct position.
 
-در این روش، کاربر باید قطعه‌ای از تصویر را با استفاده از نوار لغزنده به محل مناسب منتقل کند تا تأیید امنیتی انجام شود.
+The library is framework-independent and requires no database or external dependencies.
 
-این کتابخانه بدون نیاز به فریم‌ورک، دیتابیس یا کتابخانه‌های خارجی طراحی شده است و می‌توان آن را به‌سادگی در پروژه‌های مختلف PHP استفاده کرد.
+## Preview
 
----
+<p align="center">
+  <img src="docs/images/captcha-preview.png" alt="Slider Puzzle CAPTCHA Preview" width="420">
+</p>
 
-## پیش‌نمایش
+## Features
 
-<!-- تصویر پیش‌نمایش کپچا را در مسیر docs/images/captcha-preview.png قرار دهید -->
+- Simple, responsive user interface
+- Random image puzzle challenges
+- Server-side answer verification
+- Single-use security tokens
+- Challenge and token expiration
+- Configurable maximum attempts
+- Session-based rate limiting
+- Multiple independent forms per page
+- No database required
+- No framework dependency
+- PHP 7 compatible
 
-![PHP Slider Puzzle CAPTCHA Preview](docs/images/captcha-preview.png)
+## Requirements
 
----
+- PHP 7 or later
+- GD extension enabled
+- PHP Sessions enabled
+- JavaScript-enabled browser
 
-## ویژگی‌ها
+## Installation
 
-- طراحی رابط کاربری ساده و واکنش‌گرا
-- استفاده از روش تصویری Slider Puzzle CAPTCHA
-- تولید تصادفی چالش امنیتی
-- بررسی موقعیت قطعه در سمت سرور
-- استفاده از توکن امنیتی یک‌بارمصرف
-- محدودیت زمانی برای اعتبار چالش و توکن
-- محدودیت تعداد تلاش‌های ناموفق
-- محدودیت درخواست‌های ساخت و بررسی کپچا
-- مدیریت اطلاعات چالش‌ها با استفاده از PHP Session
-- پشتیبانی از چند فرم مستقل در یک صفحه
-- قابلیت استفاده مجدد در پروژه‌های مختلف PHP
-- بدون نیاز به دیتابیس یا فریم‌ورک خاص
-- سازگار با PHP 7
+Clone the repository:
 
----
-
-## پیش‌نیازها
-
-برای استفاده از این کتابخانه به موارد زیر نیاز دارید:
-
-- PHP 7 یا بالاتر
-- فعال بودن افزونه GD در PHP
-- فعال بودن PHP Sessions
-- وب‌سرور با امکان اجرای PHP
-
-برای بررسی فعال بودن GD می‌توانید از دستور زیر استفاده کنید:
-
-
-var_dump(extension_loaded('gd'));
-
-
-اگر خروجی `true` باشد، افزونه GD فعال است.
-
----
-
-## نصب
-
-ابتدا مخزن را دریافت کنید:
-
-
+```bash
 git clone https://github.com/YOUR-USERNAME/php-slider-captcha.git
+```
 
+Copy the `captcha` directory into your PHP project.
 
-سپس پوشه `captcha` کتابخانه را در پروژه PHP خود قرار دهید.
+## Configuration
 
-ساختار پوشه کتابخانه به شکل زیر است:
+Open `captcha.config.php` and configure the library:
 
+```php
+return [
+    'image_path' => __DIR__ . '/public/images/captcha/',
 
-captcha/
-│
-├── captcha.php
-├── captcha.config.php
-│
-├── src/
-│   ├── ImageGenerator.php
-│   └── PuzzleCaptcha.php
-│
-├── public/
-│   ├── api/
-│   │   ├── create.php
-│   │   └── verify.php
-│   │
-│   ├── assets/
-│   │   ├── css/
-│   │   │   └── style.css
-│   │   └── js/
-│   │       └── script.js
-│   │
-│   └── images/
-│       └── captcha/
-│           ├── bamiyan/
-│           ├── herat/
-│           ├── balkh/
-│           └── other/
-│
-└── examples/
-    └── basic.php
+    'width' => 320,
+    'height' => 180,
+    'piece_size' => 48,
 
+    'tolerance' => 5,
+    'challenge_ttl' => 120,
+    'max_attempts' => 3,
+    'token_ttl' => 120,
 
-تصاویر مورد استفاده کپچا باید در پوشه‌های مربوط به تصاویر قرار بگیرند.
+    'image_quality' => 85,
+    'allowed_types' => ['jpg', 'jpeg', 'png'],
 
----
+    'token_length' => 32,
 
-## تنظیمات
+    'base_url' => '/your-project/captcha',
 
-فایل زیر را باز کنید:
+    'create_rate_limit' => 10,
+    'create_rate_window' => 60,
 
+    'verify_rate_limit' => 20,
+    'verify_rate_window' => 60,
+];
+```
 
-captcha/captcha.config.php
+**Important:** Set `base_url` to the public URL path of the CAPTCHA directory. Set `image_path` to its actual filesystem path.
 
+## Usage
 
-مهم‌ترین تنظیمات کتابخانه:
+### 1. Include the library
 
-| گزینه | توضیحات |
-|---|---|
-| `image_path` | مسیر تصاویر کپچا در سرور |
-| `width` | عرض تصویر |
-| `height` | ارتفاع تصویر |
-| `piece_size` | اندازه قطعه پازل |
-| `tolerance` | میزان خطای مجاز در تشخیص موقعیت |
-| `challenge_ttl` | مدت اعتبار چالش |
-| `max_attempts` | حداکثر تعداد تلاش ناموفق |
-| `token_ttl` | مدت اعتبار توکن |
-| `image_quality` | کیفیت تصویر خروجی |
-| `allowed_types` | فرمت‌های مجاز تصاویر |
-| `base_url` | آدرس عمومی پوشه کتابخانه |
-| `create_rate_limit` | حداکثر درخواست ساخت چالش |
-| `create_rate_window` | بازه زمانی محدودیت ساخت چالش |
-| `verify_rate_limit` | حداکثر درخواست بررسی چالش |
-| `verify_rate_window` | بازه زمانی محدودیت بررسی چالش |
-
-### تنظیم base_url
-
-این گزینه باید با مسیر واقعی پوشه کتابخانه در وب‌سایت شما هماهنگ باشد.
-
-برای مثال، اگر کتابخانه در مسیر زیر قرار گرفته باشد:
-
-https://example.com/captcha/
-
-
-تنظیم آن به شکل زیر خواهد بود:
-
-'base_url' => '/captcha',
-
-
-اگر کتابخانه داخل پوشه پروژه قرار داشته باشد:
-
-https://example.com/my-project/captcha/
-
-
-از این مقدار استفاده کنید:
-
-'base_url' => '/my-project/captcha',
-
-
-**توجه:** مقدار `base_url` یک مسیر عمومی از ریشه دامنه است، نه مسیر فیزیکی پوشه در سرور.
-
-مسیر فیزیکی تصاویر نیز از طریق `image_path` مشخص می‌شود و باید به پوشه واقعی تصاویر اشاره کند.
-
----
-
-## نحوه استفاده
-
-استفاده از کتابخانه از طریق سه تابع عمومی انجام می‌شود:
-
-- `captcha_assets()`
-- `captcha_field()`
-- `captcha_verify()`
-
-### ۱. بارگذاری کتابخانه
-
-در ابتدای فایل PHP:
-
+```php
 require_once __DIR__ . '/captcha/captcha.php';
+```
 
+### 2. Load the assets
 
-مسیر را متناسب با محل قرارگیری کتابخانه در پروژه خود تغییر دهید.
+Place this inside your HTML `<head>`:
 
-### ۲. بارگذاری فایل‌های CSS و JavaScript
-
-در بخش `<head>` صفحه:
-
+```php
 <?php captcha_assets(); ?>
+```
 
+### 3. Add CAPTCHA to your form
 
-این تابع فایل‌های CSS و JavaScript مورد نیاز کپچا را به صفحه اضافه می‌کند.
-
-### ۳. قرار دادن کپچا داخل فرم
-
-درون فرم HTML خود:
-
+```php
 <form method="POST" action="">
+
+    <input type="text" name="username" required>
 
     <?php captcha_field(); ?>
 
-    <button type="submit">ارسال فرم</button>
+    <button type="submit">Submit</button>
 
 </form>
+```
 
+### 4. Verify the CAPTCHA
 
-تابع `captcha_field()` رابط کاربری کپچا و فیلد مخفی نگهداری توکن را ایجاد می‌کند.
+Verify the token before processing form data or outputting HTML:
 
-### ۴. بررسی کپچا هنگام ارسال فرم
-
-قبل از نمایش خروجی HTML و در ابتدای پردازش درخواست POST، توکن را بررسی کنید:
-
+```php
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $token = $_POST['captcha_token'] ?? '';
 
     if (!captcha_verify($token)) {
-        die('تأیید امنیتی ناموفق است.');
+        die('CAPTCHA verification failed.');
     }
 
-    // ادامه پردازش فرم
+    // Continue processing the form.
 }
-
-
-اگر تابع `captcha_verify()` مقدار `true` برگرداند، تأیید امنیتی موفق بوده است.
-
-در غیر این صورت، توکن نامعتبر، منقضی‌شده یا قبلاً استفاده‌شده است.
-
-**نکته:** توکن پس از تأیید موفق، مصرف می‌شود و دوباره قابل استفاده نیست.
-
----
-
-## نمونه کامل
-
-نمونه ساده استفاده از کتابخانه:
-
-<?php
-
-require_once __DIR__ . '/captcha/captcha.php';
-
-$message = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    $token = $_POST['captcha_token'] ?? '';
-
-    if (captcha_verify($token)) {
-
-        $message = 'فرم با موفقیت تأیید شد.';
-
-        // ادامه پردازش اطلاعات فرم
-
-    } else {
-
-        $message = 'تأیید امنیتی ناموفق است.';
-
-    }
-}
-
-?>
-
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>فرم آزمایشی</title>
-
-    <?php captcha_assets(); ?>
-</head>
-
-<body>
-
-    <?php if ($message !== '') { ?>
-        <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php } ?>
-
-    <form method="POST">
-
-        <input type="text" name="username" placeholder="نام کاربری">
-
-        <?php captcha_field(); ?>
-
-        <button type="submit">ارسال</button>
-
-    </form>
-
-</body>
-</html>
-
-
-## استفاده در چند فرم
-
-می‌توانید در یک صفحه چند فرم مستقل داشته باشید و برای هر فرم یک کپچای جداگانه قرار دهید.
-
-برای مثال:
-
-<form method="POST" action="login.php">
-
-    <?php captcha_field(); ?>
-
-    <button type="submit">ورود</button>
-
-</form>
-
-<form method="POST" action="register.php">
-
-    <?php captcha_field(); ?>
-
-    <button type="submit">ثبت‌نام</button>
-
-</form>
-
-
-هر فرم باید توکن مخصوص خودش را بررسی کند.
-
-**محدودیت:** در هر فرم فقط یک فیلد کپچا قرار دهید.
-
-
-
-## نکات امنیتی
-
-- بررسی توکن همیشه باید در سمت سرور انجام شود.
-- به اعتبارسنجی JavaScript به‌تنهایی اعتماد نکنید.
-- توکن کپچا یک‌بارمصرف است.
-- توکن‌ها و چالش‌ها دارای محدودیت زمانی هستند.
-- برای استفاده در محیط عملیاتی از HTTPS استفاده کنید.
-- پوشه تصاویر باید شامل تصاویر معتبر و قابل پردازش باشد.
-- برای فرم‌های حساس مانند ورود و ثبت‌نام، همچنان از CSRF Protection استفاده کنید.
-- کپچا جایگزین احراز هویت، CSRF Protection یا سایر لایه‌های امنیتی نیست.
-- محدودیت درخواست‌های نسخه فعلی بر اساس PHP Session اعمال می‌شود و به‌تنهایی جایگزین محدودیت‌گذاری در سطح IP یا فایروال نیست.
-
-
-## رفع مشکلات متداول
-
-### تصویر کپچا نمایش داده نمی‌شود
-
-موارد زیر را بررسی کنید:
-
-1. مقدار `base_url` صحیح باشد.
-2. مسیر `image_path` به پوشه تصاویر اشاره کند.
-3. تصاویر در پوشه‌های مربوطه قرار داشته باشند.
-4. افزونه GD در PHP فعال باشد.
-5. فایل‌های CSS و JavaScript از مسیر صحیح بارگذاری شوند.
-
-### خطای ساخت کپچا
-
-موارد زیر را بررسی کنید:
-
-- فعال بودن PHP GD
-- دسترسی خواندن تصاویر توسط PHP
-- معتبر بودن فرمت تصاویر
-- دسترسی صحیح به PHP Session
-
-### توکن همیشه نامعتبر است
-
-بررسی کنید:
-
-- تابع `captcha_verify()` قبل از ارسال خروجی HTML اجرا شود.
-- فیلد `captcha_token` داخل فرم قرار گرفته باشد.
-- توکن منقضی نشده باشد.
-- توکن قبلاً مصرف نشده باشد.
-- درخواست‌های ساخت و بررسی کپچا از همان نشست کاربر استفاده کنند.
-
----
-
-## مشارکت
-
-پیشنهادها، گزارش خطاها و مشارکت در بهبود این پروژه استقبال می‌شوند.
-
-برای گزارش مشکل یا پیشنهاد قابلیت جدید، می‌توانید یک Issue ایجاد کنید.
-
----
+```
+
+### Public API
+
+| Function | Description |
+|---|---|
+| `captcha_assets()` | Loads the required CSS and JavaScript files. |
+| `captcha_field()` | Renders the CAPTCHA interface and hidden token field. |
+| `captcha_verify($token)` | Validates and consumes the security token. |
+
+A successfully verified token can only be used once.
+
+## Project Structure
+
+```text
+captcha/
+├── captcha.php
+├── captcha.config.php
+├── src/
+│   ├── ImageGenerator.php
+│   └── PuzzleCaptcha.php
+├── public/
+│   ├── api/
+│   │   ├── create.php
+│   │   └── verify.php
+│   ├── assets/
+│   │   ├── css/style.css
+│   │   └── js/script.js
+│   └── images/
+│       └── captcha/
+└── examples/
+    └── basic.php
+```
+
+## Security Notes
+
+- CAPTCHA verification is performed server-side.
+- Tokens are single-use and expire automatically.
+- Rate limiting is session-based in the current implementation.
+- Use HTTPS in production.
+- Keep PHP sessions enabled across CAPTCHA requests.
+- Use CSRF protection separately for sensitive forms.
+- CAPTCHA does not replace authentication or other security measures.
+- Only one CAPTCHA field is supported per form. Multiple independent forms are supported on the same page.
+
+## Example
+
+See [`examples/basic.php`](examples/basic.php) for a working integration example.
 
 ## License
 
-لطفاً پیش از انتشار عمومی مخزن، مجوز مورد نظر پروژه را در این بخش مشخص کنید.
+See the [LICENSE](LICENSE) file for license information.
