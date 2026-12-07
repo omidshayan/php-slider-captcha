@@ -45,9 +45,9 @@
 
 برای بررسی فعال بودن GD می‌توانید از دستور زیر استفاده کنید:
 
-```php
+
 var_dump(extension_loaded('gd'));
-```
+
 
 اگر خروجی `true` باشد، افزونه GD فعال است.
 
@@ -57,15 +57,15 @@ var_dump(extension_loaded('gd'));
 
 ابتدا مخزن را دریافت کنید:
 
-```bash
+
 git clone https://github.com/YOUR-USERNAME/php-slider-captcha.git
-```
+
 
 سپس پوشه `captcha` کتابخانه را در پروژه PHP خود قرار دهید.
 
 ساختار پوشه کتابخانه به شکل زیر است:
 
-```text
+
 captcha/
 │
 ├── captcha.php
@@ -95,7 +95,7 @@ captcha/
 │
 └── examples/
     └── basic.php
-```
+
 
 تصاویر مورد استفاده کپچا باید در پوشه‌های مربوط به تصاویر قرار بگیرند.
 
@@ -105,9 +105,9 @@ captcha/
 
 فایل زیر را باز کنید:
 
-```text
+
 captcha/captcha.config.php
-```
+
 
 مهم‌ترین تنظیمات کتابخانه:
 
@@ -135,27 +135,23 @@ captcha/captcha.config.php
 
 برای مثال، اگر کتابخانه در مسیر زیر قرار گرفته باشد:
 
-```text
 https://example.com/captcha/
-```
+
 
 تنظیم آن به شکل زیر خواهد بود:
 
-```php
 'base_url' => '/captcha',
-```
+
 
 اگر کتابخانه داخل پوشه پروژه قرار داشته باشد:
 
-```text
 https://example.com/my-project/captcha/
-```
+
 
 از این مقدار استفاده کنید:
 
-```php
 'base_url' => '/my-project/captcha',
-```
+
 
 **توجه:** مقدار `base_url` یک مسیر عمومی از ریشه دامنه است، نه مسیر فیزیکی پوشه در سرور.
 
@@ -175,9 +171,8 @@ https://example.com/my-project/captcha/
 
 در ابتدای فایل PHP:
 
-```php
 require_once __DIR__ . '/captcha/captcha.php';
-```
+
 
 مسیر را متناسب با محل قرارگیری کتابخانه در پروژه خود تغییر دهید.
 
@@ -185,9 +180,8 @@ require_once __DIR__ . '/captcha/captcha.php';
 
 در بخش `<head>` صفحه:
 
-```php
 <?php captcha_assets(); ?>
-```
+
 
 این تابع فایل‌های CSS و JavaScript مورد نیاز کپچا را به صفحه اضافه می‌کند.
 
@@ -195,7 +189,6 @@ require_once __DIR__ . '/captcha/captcha.php';
 
 درون فرم HTML خود:
 
-```php
 <form method="POST" action="">
 
     <?php captcha_field(); ?>
@@ -203,7 +196,7 @@ require_once __DIR__ . '/captcha/captcha.php';
     <button type="submit">ارسال فرم</button>
 
 </form>
-```
+
 
 تابع `captcha_field()` رابط کاربری کپچا و فیلد مخفی نگهداری توکن را ایجاد می‌کند.
 
@@ -211,7 +204,6 @@ require_once __DIR__ . '/captcha/captcha.php';
 
 قبل از نمایش خروجی HTML و در ابتدای پردازش درخواست POST، توکن را بررسی کنید:
 
-```php
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $token = $_POST['captcha_token'] ?? '';
@@ -222,7 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ادامه پردازش فرم
 }
-```
+
 
 اگر تابع `captcha_verify()` مقدار `true` برگرداند، تأیید امنیتی موفق بوده است.
 
@@ -236,7 +228,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 نمونه ساده استفاده از کتابخانه:
 
-```php
 <?php
 
 require_once __DIR__ . '/captcha/captcha.php';
@@ -292,9 +283,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 </body>
 </html>
-```
 
----
 
 ## استفاده در چند فرم
 
@@ -302,7 +291,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 برای مثال:
 
-```php
 <form method="POST" action="login.php">
 
     <?php captcha_field(); ?>
@@ -318,13 +306,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <button type="submit">ثبت‌نام</button>
 
 </form>
-```
+
 
 هر فرم باید توکن مخصوص خودش را بررسی کند.
 
 **محدودیت:** در هر فرم فقط یک فیلد کپچا قرار دهید.
 
----
+
 
 ## نکات امنیتی
 
@@ -338,7 +326,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 - کپچا جایگزین احراز هویت، CSRF Protection یا سایر لایه‌های امنیتی نیست.
 - محدودیت درخواست‌های نسخه فعلی بر اساس PHP Session اعمال می‌شود و به‌تنهایی جایگزین محدودیت‌گذاری در سطح IP یا فایروال نیست.
 
----
 
 ## رفع مشکلات متداول
 
@@ -384,4 +371,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ## License
 
 لطفاً پیش از انتشار عمومی مخزن، مجوز مورد نظر پروژه را در این بخش مشخص کنید.
-
