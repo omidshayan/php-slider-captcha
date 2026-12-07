@@ -4,6 +4,8 @@
 class RateLimiter
 {
     private $storagePath;
+    private $cleanupInterval = 3600;
+    private $defaultRetention = 86400;
 
     public function __construct($config = [])
     {
@@ -20,21 +22,10 @@ class RateLimiter
         if (!is_writable($this->storagePath)) {
             throw new RuntimeException('Rate limit storage directory is not writable.');
         }
+
+        $this->cleanupExpiredFiles();
     }
 
-    /**
-     * Checks whether CAPTCHA is required and records the request.
-     *
-     * The first $limit requests are allowed without CAPTCHA.
-     * CAPTCHA is required from the next request onward.
-     *
-     * @param string $action Unique form/action identifier
-     * @param int $limit Maximum requests without CAPTCHA
-     * @param int $window Time window in seconds
-     * @param string|null $identity Optional identity (defaults to visitor IP)
-     *
-     * @return bool
-     */
     public function isCaptchaRequired($action, $limit, $window, $identity = null, $record = true)
     {
         $action = trim($action);
@@ -90,9 +81,7 @@ class RateLimiter
             rewind($handle);
             ftruncate($handle, 0);
 
-            $written = fwrite($handle, json_encode($validRequests));
-
-            if ($written === false) {
+            if (fwrite($handle, json_encode($validRequests)) === false) {
                 throw new RuntimeException('Cannot write rate limit storage file.');
             }
 
@@ -100,6 +89,94 @@ class RateLimiter
             flock($handle, LOCK_UN);
 
             return $captchaRequired;
+
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    public function reset($action, $identity = null)
+    {
+        $action = trim($action);
+
+        if ($action === '') {
+            return false;
+        }
+
+        if ($identity === null) {
+            $identity = isset($_SERVER['REMOTE_ADDR'])
+                ? $_SERVER['REMOTE_ADDR']
+                : 'unknown';
+        }
+
+        $key = hash('sha256', $action . '|' . $identity);
+        $file = $this->storagePath . $key . '.json';
+
+        if (!file_exists($file)) {
+            return true;
+        }
+
+        $handle = fopen($file, 'c+');
+
+        if (!$handle) {
+            return false;
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return false;
+            }
+
+            ftruncate($handle, 0);
+            fflush($handle);
+            flock($handle, LOCK_UN);
+
+            return true;
+
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function cleanupExpiredFiles()
+    {
+        $lockFile = $this->storagePath . '.cleanup.lock';
+        $handle = fopen($lockFile, 'c');
+
+        if (!$handle) {
+            return;
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX | LOCK_NB)) {
+                return;
+            }
+
+            $now = time();
+            $lastCleanup = filemtime($lockFile);
+
+            if ($lastCleanup !== false && ($now - $lastCleanup) < $this->cleanupInterval) {
+                flock($handle, LOCK_UN);
+                return;
+            }
+
+            $retention = $this->defaultRetention;
+
+            $files = glob($this->storagePath . '*.json');
+
+            if (is_array($files)) {
+                foreach ($files as $file) {
+                    $modifiedAt = filemtime($file);
+
+                    if ($modifiedAt !== false && ($now - $modifiedAt) > $retention) {
+                        @unlink($file);
+                    }
+                }
+            }
+
+            touch($lockFile);
+            flock($handle, LOCK_UN);
+
         } finally {
             fclose($handle);
         }

@@ -93,7 +93,7 @@ function captcha_field($autoOpen = false)
 
     <div class="apc-field" data-auto-open="<?php echo $autoOpen ? 'true' : 'false'; ?>">
 
-        <button type="button" class="apc-open" <?php echo $autoOpen ? 'hidden' : ''; ?>>
+        <button type="button" class="apc-open" hidden>
             تأیید کنید که ربات نیستید
         </button>
 
@@ -232,4 +232,20 @@ function captcha_rate_limit($action, $limit, $window, $identity = null, $record 
         $identity,
         $record
     );
+}
+
+
+if (!function_exists('captcha_rate_limit_reset')) {
+    function captcha_rate_limit_reset($action, $identity = null)
+    {
+        $config = captcha_config();
+
+        if (empty($config['rate_limit_enabled'])) {
+            return true;
+        }
+
+        $limiter = new RateLimiter($config);
+
+        return $limiter->reset($action, $identity);
+    }
 }
