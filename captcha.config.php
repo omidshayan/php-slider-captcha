@@ -21,4 +21,12 @@ return [
 
     // Security
     'token_length' => 32,
+
+    'create_rate_limit' => 10,
+    'create_rate_window' => 60,
+
+    'verify_rate_limit' => 20,
+    'verify_rate_window' => 60,
+
+    'base_url' => '/captcha',
 ];

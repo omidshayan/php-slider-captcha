@@ -1,21 +1,20 @@
 
-* {
-    box-sizing: border-box;
-}
+/* CAPTCHA field */
 
-body {
+.apc-field {
+    width: 100%;
     font-family: Tahoma, Arial, sans-serif;
     direction: rtl;
 }
 
-/* Form */
-.apc-test-form {
-    width: 100%;
-    max-width: 400px;
+.apc-field,
+.apc-field * {
+    box-sizing: border-box;
 }
 
 /* Open CAPTCHA button */
-.apc-open {
+
+.apc-field .apc-open {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -31,24 +30,14 @@ body {
     transition: background 0.2s, border-color 0.2s;
 }
 
-.apc-open:hover {
+.apc-field .apc-open:hover {
     background: #f5f6f8;
     border-color: #b9c1cc;
 }
 
-.apc-open svg,
-.apc-verified svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
 /* Verified label */
-.apc-verified {
+
+.apc-field .apc-verified {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -60,26 +49,30 @@ body {
     font-size: 13px;
 }
 
-.apc-verified[hidden] {
+.apc-field .apc-verified[hidden],
+.apc-field .apc-open[hidden] {
     display: none;
 }
 
 /* Modal */
-.apc-modal {
+
+.apc-field .apc-modal {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    z-index: 99999;
     display: none;
     align-items: center;
     justify-content: center;
     padding: 16px;
 }
 
-.apc-modal.is-open {
+.apc-field .apc-modal.is-open {
     display: flex;
 }
 
-.apc-modal-backdrop {
+/* Modal backdrop */
+
+.apc-field .apc-backdrop {
     position: absolute;
     inset: 0;
     background: rgba(0, 0, 0, 0.55);
@@ -87,7 +80,9 @@ body {
     -webkit-backdrop-filter: blur(3px);
 }
 
-.apc-modal-dialog {
+/* Modal dialog */
+
+.apc-field .apc-dialog {
     position: relative;
     z-index: 1;
     width: 100%;
@@ -111,21 +106,21 @@ body {
     }
 }
 
-.apc-modal-header {
+/* Modal header */
+
+.apc-field .apc-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 14px;
-}
-
-.apc-modal-header h4 {
-    margin: 0;
     color: #333;
     font-size: 15px;
     font-weight: 600;
 }
 
-.apc-modal-close {
+/* Close button */
+
+.apc-field .apc-close {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -136,31 +131,26 @@ body {
     border-radius: 6px;
     background: transparent;
     color: #777;
+    font-size: 24px;
+    line-height: 1;
     cursor: pointer;
     transition: background 0.2s, color 0.2s;
 }
 
-.apc-modal-close:hover {
+.apc-field .apc-close:hover {
     background: #f1f2f4;
     color: #222;
 }
 
-.apc-modal-close svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-}
-
 /* Prevent background scrolling */
+
 body.apc-modal-open {
     overflow: hidden;
 }
 
 /* CAPTCHA container */
-.puzzle-captcha {
+
+.apc-field .puzzle-captcha {
     width: 100%;
     margin: 0 auto;
     font-family: Tahoma, Arial, sans-serif;
@@ -168,7 +158,8 @@ body.apc-modal-open {
 }
 
 /* CAPTCHA board */
-.apc-board {
+
+.apc-field .apc-board {
     position: relative;
     width: 100%;
     overflow: hidden;
@@ -179,7 +170,7 @@ body.apc-modal-open {
     -webkit-user-select: none;
 }
 
-.apc-background {
+.apc-field .apc-background {
     display: block;
     width: 100%;
     height: auto;
@@ -187,8 +178,9 @@ body.apc-modal-open {
     -webkit-user-drag: none;
 }
 
-/* Puzzle piece with visible border */
-.apc-piece {
+/* Puzzle piece */
+
+.apc-field .apc-piece {
     position: absolute;
     top: 0;
     left: 0;
@@ -205,13 +197,15 @@ body.apc-modal-open {
 }
 
 /* Slider wrapper */
-.apc-slider-wrapper {
+
+.apc-field .apc-slider-wrapper {
     width: 100%;
     margin-top: 10px;
 }
 
 /* Slider track */
-.apc-slider-track {
+
+.apc-field .apc-slider-track {
     position: relative;
     width: 100%;
     height: 46px;
@@ -226,21 +220,23 @@ body.apc-modal-open {
 }
 
 /* Wrong answer state */
-.apc-slider-track.is-error {
+
+.apc-field .apc-slider-track.is-error {
     background: #fce3e5;
     border-color: #dc3545;
 }
 
-.apc-slider-track.is-error .apc-slider-label {
+.apc-field .apc-slider-track.is-error .apc-slider-label {
     color: #b02a37;
 }
 
-.apc-slider-track.is-error .apc-slider-arrow {
+.apc-field .apc-slider-track.is-error .apc-slider-arrow {
     background: #dc3545;
 }
 
 /* Instruction */
-.apc-slider-label {
+
+.apc-field .apc-slider-label {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -258,7 +254,8 @@ body.apc-modal-open {
 }
 
 /* Invisible range input */
-.apc-slider {
+
+.apc-field .apc-slider {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -273,16 +270,17 @@ body.apc-modal-open {
     direction: ltr;
 }
 
-.apc-slider:active {
+.apc-field .apc-slider:active {
     cursor: grabbing;
 }
 
-.apc-slider:disabled {
+.apc-field .apc-slider:disabled {
     cursor: not-allowed;
 }
 
 /* Arrow handle */
-.apc-slider-arrow {
+
+.apc-field .apc-slider-arrow {
     position: absolute;
     top: 0;
     left: 0;
@@ -299,7 +297,7 @@ body.apc-modal-open {
     transition: none;
 }
 
-.apc-slider-arrow svg {
+.apc-field .apc-slider-arrow svg {
     display: block;
     width: 21px;
     height: 21px;
@@ -311,6 +309,7 @@ body.apc-modal-open {
 }
 
 /* Arrow hint animation */
+
 @keyframes apc-arrow-hint {
     0%, 100% {
         transform: translateX(0);
@@ -321,19 +320,22 @@ body.apc-modal-open {
     }
 }
 
-/* Stop hint animation while moving */
-.apc-slider-arrow.is-moving {
+/* Stop animation while moving */
+
+.apc-field .apc-slider-arrow.is-moving {
     animation: none;
 }
 
 /* Disabled state */
-.apc-slider:disabled + .apc-slider-arrow {
+
+.apc-field .apc-slider:disabled + .apc-slider-arrow {
     animation: none;
     opacity: 0.65;
 }
 
 /* Controls */
-.apc-controls {
+
+.apc-field .apc-controls {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -342,7 +344,8 @@ body.apc-modal-open {
 }
 
 /* Status */
-.apc-status {
+
+.apc-field .apc-status {
     flex: 1;
     min-height: 22px;
     margin: 0;
@@ -352,16 +355,17 @@ body.apc-modal-open {
     text-align: right;
 }
 
-.apc-status.apc-success {
+.apc-field .apc-status.apc-success {
     color: #198754;
 }
 
-.apc-status.apc-error {
+.apc-field .apc-status.apc-error {
     color: #dc3545;
 }
 
-/* Refresh icon button */
-.apc-refresh {
+/* Refresh button */
+
+.apc-field .apc-refresh {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -373,91 +377,59 @@ body.apc-modal-open {
     border-radius: 7px;
     background: #fff;
     color: #555;
+    font-size: 22px;
     cursor: pointer;
     transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
-.apc-refresh:hover {
+.apc-field .apc-refresh:hover {
     background: #f1f5fb;
     border-color: #3478db;
     color: #3478db;
 }
 
-.apc-refresh:disabled {
+.apc-field .apc-refresh:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.apc-refresh svg {
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-/* Form message */
-.captcha-message {
-    margin: 12px 0;
-    padding: 9px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    line-height: 1.8;
-    text-align: center;
-}
-
-.captcha-message.success {
-    color: #146c43;
-    background: #d1e7dd;
-    border: 1px solid #badbcc;
-}
-
-.captcha-message.error {
-    color: #b02a37;
-    background: #f8d7da;
-    border: 1px solid #f5c2c7;
-}
-
 /* Mobile */
+
 @media (max-width: 400px) {
 
-    .apc-modal {
+    .apc-field .apc-modal {
         padding: 12px;
     }
 
-    .apc-modal-dialog {
+    .apc-field .apc-dialog {
         padding: 14px;
     }
 
-    .apc-slider-track {
+    .apc-field .apc-slider-track {
         height: 44px;
     }
 
-    .apc-slider {
+    .apc-field .apc-slider {
         height: 44px;
     }
 
-    .apc-slider-arrow {
+    .apc-field .apc-slider-arrow {
         width: 44px;
         height: 42px;
     }
 
-    .apc-slider-label {
+    .apc-field .apc-slider-label {
         padding: 0 46px;
         font-size: 11px;
     }
 }
 
 /* Accessibility */
+
 @media (prefers-reduced-motion: reduce) {
 
-    .apc-slider-arrow {
-        animation: none;
-    }
-
-    .apc-modal-dialog {
+    .apc-field .apc-slider-arrow,
+    .apc-field .apc-dialog {
         animation: none;
     }
 }

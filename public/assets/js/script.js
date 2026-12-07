@@ -2,7 +2,15 @@
 (function () {
     'use strict';
 
+    var initializedForms = new WeakSet();
+
     function initCaptcha(element) {
+
+        if (element.getAttribute('data-apc-initialized') === 'true') {
+            return;
+        }
+
+        element.setAttribute('data-apc-initialized', 'true');
 
         var createUrl = element.getAttribute('data-create-url');
         var verifyUrl = element.getAttribute('data-verify-url');
@@ -13,21 +21,47 @@
         var slider = element.querySelector('.apc-slider');
         var sliderTrack = element.querySelector('.apc-slider-track');
         var arrow = element.querySelector('.apc-slider-arrow');
-        var tokenInput = element.querySelector('input[name="captcha_token"]');
 
+        var field = element.closest('.apc-field');
         var modal = element.closest('.apc-modal');
         var form = element.closest('form');
 
-        var openButton = form.querySelector('.apc-open');
-        var verifiedLabel = form.querySelector('.apc-verified');
-        var closeButton = modal.querySelector('.apc-modal-close');
-        var backdrop = modal.querySelector('.apc-modal-backdrop');
+        if (!field || !modal || !form) {
+            console.error('CAPTCHA: Required HTML elements were not found.');
+            return;
+        }
+
+        var tokenInput = field.querySelector('.apc-token');
+        var openButton = field.querySelector('.apc-open');
+        var verifiedLabel = field.querySelector('.apc-verified');
+        var closeButton = modal.querySelector('.apc-close');
+        var backdrop = modal.querySelector('.apc-backdrop');
+
+        if (
+            !board ||
+            !status ||
+            !refresh ||
+            !slider ||
+            !sliderTrack ||
+            !arrow ||
+            !tokenInput ||
+            !openButton ||
+            !verifiedLabel ||
+            !closeButton ||
+            !backdrop
+        ) {
+            console.error('CAPTCHA: Some required elements are missing.');
+            return;
+        }
 
         var background = document.createElement('img');
         var piece = document.createElement('img');
 
         background.className = 'apc-background';
         piece.className = 'apc-piece';
+
+        background.alt = '';
+        piece.alt = '';
 
         board.appendChild(background);
         board.appendChild(piece);
@@ -36,6 +70,7 @@
         var currentLeft = 0;
         var maxLeft = 0;
         var scale = 1;
+
         var isVerifying = false;
         var isLoading = false;
         var hasLoaded = false;
@@ -50,7 +85,11 @@
             var maxValue = Number(slider.max) || 1000;
             var value = Number(slider.value) || 0;
 
-            var maxArrowLeft = sliderTrack.clientWidth - arrow.offsetWidth;
+            var maxArrowLeft = Math.max(
+                0,
+                sliderTrack.clientWidth - arrow.offsetWidth
+            );
+
             var left = (value / maxValue) * maxArrowLeft;
 
             arrow.style.left = left + 'px';
@@ -64,9 +103,10 @@
 
         function updatePiecePosition() {
 
-            var sliderValue = Number(slider.value);
+            var maxValue = Number(slider.max) || 1000;
+            var sliderValue = Number(slider.value) || 0;
 
-            currentLeft = (sliderValue / 1000) * maxLeft;
+            currentLeft = (sliderValue / maxValue) * maxLeft;
 
             piece.style.left = currentLeft + 'px';
         }
@@ -84,6 +124,7 @@
 
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
+
             document.body.classList.add('apc-modal-open');
 
             if (!challengeId && !tokenInput.value && !isLoading) {
@@ -95,12 +136,13 @@
 
             modal.classList.remove('is-open');
             modal.setAttribute('aria-hidden', 'true');
+
             document.body.classList.remove('apc-modal-open');
         }
 
         function loadChallenge() {
 
-            if (isLoading) {
+            if (isLoading || tokenInput.value) {
                 return;
             }
 
@@ -108,13 +150,13 @@
             hasLoaded = false;
 
             challengeId = null;
-            tokenInput.value = '';
 
             slider.disabled = true;
             refresh.disabled = true;
 
             currentLeft = 0;
             maxLeft = 0;
+
             slider.value = 0;
 
             piece.style.display = 'none';
@@ -128,21 +170,23 @@
 
             fetch(createUrl, {
                 method: 'GET',
-                credentials: 'same-origin'
+                credentials: 'same-origin',
+                cache: 'no-store'
             })
             .then(function (response) {
 
-                if (!response.ok) {
-                    throw new Error('Request failed');
-                }
+                return response.json().then(function (result) {
 
-                return response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.message || 'ساخت کپچا ناموفق بود.'
+                        );
+                    }
+
+                    return result;
+                });
             })
             .then(function (result) {
-
-                if (!result.success) {
-                    throw new Error('CAPTCHA generation failed');
-                }
 
                 var data = result.data;
 
@@ -150,11 +194,24 @@
 
                 background.onload = function () {
 
+                    if (!background.naturalWidth) {
+                        challengeId = null;
+                        isLoading = false;
+                        refresh.disabled = false;
+
+                        setStatus('تصویر کپچا معتبر نیست.', 'apc-error');
+                        return;
+                    }
+
                     scale = board.clientWidth / background.naturalWidth;
 
-                    maxLeft = board.clientWidth - (data.piece_width * scale);
+                    maxLeft = Math.max(
+                        0,
+                        board.clientWidth - (data.piece_width * scale)
+                    );
 
                     piece.style.width = (data.piece_width * scale) + 'px';
+                    piece.style.height = (data.piece_height * scale) + 'px';
                     piece.style.top = (data.piece_top * scale) + 'px';
                     piece.style.left = '0px';
 
@@ -176,34 +233,59 @@
                 background.onerror = function () {
 
                     challengeId = null;
+                    hasLoaded = false;
                     isLoading = false;
 
-                    setStatus('بارگذاری تصویر ناموفق بود.', 'apc-error');
-
+                    slider.disabled = true;
                     refresh.disabled = false;
+
+                    setStatus('بارگذاری تصویر ناموفق بود.', 'apc-error');
+                };
+
+                piece.onerror = function () {
+
+                    challengeId = null;
+                    hasLoaded = false;
+                    isLoading = false;
+
+                    slider.disabled = true;
+                    refresh.disabled = false;
+
+                    setStatus('بارگذاری قطعه کپچا ناموفق بود.', 'apc-error');
                 };
 
                 background.src = data.background;
                 piece.src = data.piece;
             })
-            .catch(function () {
+            .catch(function (error) {
 
                 challengeId = null;
+                hasLoaded = false;
                 isLoading = false;
 
-                setStatus('بارگذاری کپچا ناموفق بود. دوباره تلاش کنید.', 'apc-error');
-
+                slider.disabled = true;
                 refresh.disabled = false;
+
+                setStatus(
+                    error.message || 'بارگذاری کپچا ناموفق بود. دوباره تلاش کنید.',
+                    'apc-error'
+                );
             });
         }
 
         function verifyPosition() {
 
-            if (!challengeId || isVerifying || tokenInput.value || !hasLoaded) {
+            if (
+                !challengeId ||
+                isVerifying ||
+                tokenInput.value ||
+                !hasLoaded
+            ) {
                 return;
             }
 
             isVerifying = true;
+
             slider.disabled = true;
             refresh.disabled = true;
 
@@ -224,18 +306,41 @@
             })
             .then(function (response) {
 
-                if (!response.ok) {
-                    throw new Error('Verification request failed');
+                return response.json().then(function (result) {
+
+                    return {
+                        status: response.status,
+                        result: result
+                    };
+                });
+            })
+            .then(function (response) {
+
+                var result = response.result;
+
+                if (response.status === 429) {
+
+                    slider.disabled = false;
+                    refresh.disabled = false;
+
+                    setStatus(
+                        result.message || 'تعداد درخواست‌ها بیش از حد مجاز است.',
+                        'apc-error'
+                    );
+
+                    return;
                 }
 
-                return response.json();
-            })
-            .then(function (result) {
+                if (response.status >= 500) {
+                    throw new Error('خطای سرور در بررسی کپچا.');
+                }
 
                 if (result.success && result.token) {
 
                     tokenInput.value = result.token;
+
                     challengeId = null;
+                    hasLoaded = false;
 
                     slider.disabled = true;
 
@@ -265,6 +370,8 @@
                     } else {
 
                         challengeId = null;
+                        hasLoaded = false;
+
                         slider.disabled = true;
                         refresh.disabled = false;
 
@@ -274,19 +381,21 @@
                         );
                     }
 
-                } else {
-
-                    challengeId = null;
-                    slider.disabled = true;
-                    refresh.disabled = false;
-
-                    setSliderError(true);
-
-                    setStatus(
-                        result.message || 'چالش معتبر نیست. تصویر جدید دریافت کنید.',
-                        'apc-error'
-                    );
+                    return;
                 }
+
+                challengeId = null;
+                hasLoaded = false;
+
+                slider.disabled = true;
+                refresh.disabled = false;
+
+                setSliderError(true);
+
+                setStatus(
+                    result.message || 'چالش معتبر نیست. تصویر جدید دریافت کنید.',
+                    'apc-error'
+                );
             })
             .catch(function () {
 
@@ -317,7 +426,6 @@
         slider.addEventListener('change', function () {
 
             if (!slider.disabled && challengeId) {
-
                 updatePiecePosition();
                 verifyPosition();
             }
@@ -333,21 +441,44 @@
 
         backdrop.addEventListener('click', closeModal);
 
-        form.addEventListener('submit', function (event) {
+        // Bind only once per form.
+        if (!initializedForms.has(form)) {
 
-            if (!tokenInput.value) {
-                event.preventDefault();
-                openModal();
-            }
-        });
+            initializedForms.add(form);
+
+            form.addEventListener('submit', function (event) {
+
+                var fields = form.querySelectorAll('.apc-field');
+
+                for (var i = 0; i < fields.length; i++) {
+
+                    var token = fields[i].querySelector('.apc-token');
+                    var button = fields[i].querySelector('.apc-open');
+                    var fieldModal = fields[i].querySelector('.apc-modal');
+
+                    if (!token || !token.value) {
+
+                        event.preventDefault();
+
+                        if (button) {
+                            button.click();
+                        }
+
+                        return;
+                    }
+                }
+            });
+        }
 
         document.addEventListener('keydown', function (event) {
 
-            if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+            if (
+                event.key === 'Escape' &&
+                modal.classList.contains('is-open')
+            ) {
                 closeModal();
             }
         });
-
     }
 
     document.querySelectorAll('.puzzle-captcha').forEach(function (element) {
